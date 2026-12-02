@@ -78,12 +78,14 @@ export const SITE_CONFIGS: SiteConfig[] = [
     ],
     stopButtonSelectors: [
       'button.send-button.stop',
+      'button:has(mat-icon[fonticon="stop"])',
+      'button:has(.stop-icon)',
       'button[aria-label*="Stop response" i]',
       'button[aria-label*="Stop generating" i]',
       'button.stop-button',
       'button[aria-label*="Stop" i]',
     ],
-    busySelectors: ['.response-container-generating', 'mat-progress-bar'],
+    busySelectors: ['.response-container-generating', 'mat-progress-bar', '.stop-icon'],
   },
   {
     id: 'perplexity',
@@ -91,9 +93,9 @@ export const SITE_CONFIGS: SiteConfig[] = [
     accentColor: '#20B2AA',
     hostPatterns: ['perplexity.ai', 'www.perplexity.ai'],
     inputSelectors: [
-      'textarea[placeholder*="Ask" i]',
       '#ask-input',
       'div[contenteditable="true"][id="ask-input"]',
+      'textarea[placeholder*="Ask" i]',
       'textarea',
       'div[contenteditable="true"]',
     ],

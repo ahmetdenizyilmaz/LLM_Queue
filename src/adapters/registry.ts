@@ -6,6 +6,7 @@ import {
   setComposerText,
   triggerSubmit,
 } from './dom-utils';
+import { findComposerActionButton, isStopButtonElement } from './i18n-matchers';
 import { SITE_CONFIGS } from './sites';
 import type { SiteAdapter, SiteConfig } from './types';
 
@@ -83,8 +84,20 @@ export function createAdapterFromConfig(config: SiteConfig): SiteAdapter {
   ];
 
   const getInput = () => queryFirstVisible(config.inputSelectors);
-  const getSendButton = () => queryFirstVisible(config.sendButtonSelectors);
-  const getStopButton = () => queryFirstVisible(fallbackStopSelectors);
+  const getSendButton = () => {
+    const matched = queryFirstVisible(
+      config.sendButtonSelectors,
+      document,
+      (el) => !isStopButtonElement(el, true),
+    );
+    if (matched) return matched;
+    return findComposerActionButton(getInput(), 'send');
+  };
+  const getStopButton = () => {
+    const matched = queryFirstVisible(fallbackStopSelectors);
+    if (matched) return matched;
+    return findComposerActionButton(getInput(), 'stop');
+  };
 
   const isBusy = () => {
     if (getStopButton() !== null) {

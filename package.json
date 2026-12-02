@@ -1,6 +1,6 @@
 {
   "name": "llm-queue",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Queue and auto-send follow-up prompts sequentially in web-based AI chat interfaces.",
   "type": "module",
   "license": "MIT",

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { triggerSubmit } from '../src/adapters/dom-utils';
+import { resolveAdapter } from '../src/adapters/registry';
 import type { SiteAdapter } from '../src/adapters/types';
 import { ComposerInterceptor } from '../src/content/interceptor';
 import { QueueEngine } from '../src/engine/queue-engine';
@@ -125,6 +126,107 @@ describe('ComposerInterceptor', () => {
     expect(onQueued).not.toHaveBeenCalled();
     expect(engine.getSnapshot().pendingCount).toBe(0);
     expect(textarea.value).toBe('Programmatic dispatch');
+
+    interceptor.destroy();
+    engine.destroy();
+  });
+
+  it('auto-queues plain Enter on Turkish Gemini while streaming', () => {
+    document.body.innerHTML = `
+      <div class="input-area">
+        <rich-textarea>
+          <div class="ql-editor" contenteditable="true"><p>İkinci sorum</p></div>
+        </rich-textarea>
+        <button class="send-button" aria-label="Yanıtı durdur" type="button"></button>
+      </div>
+    `;
+    const editor = document.querySelector('.ql-editor') as HTMLElement;
+    const adapter = resolveAdapter(new URL('https://gemini.google.com/app'))!;
+
+    const engine = new QueueEngine({
+      adapter,
+      settings: { ...DEFAULT_SETTINGS, cooldownMs: 1000 },
+      conversationKey: 'gemini-tr',
+      onChange: () => {},
+      persistItems: () => {},
+    });
+
+    const onQueued = vi.fn();
+    const interceptor = new ComposerInterceptor(adapter, engine, DEFAULT_SETTINGS, {
+      onQueued,
+    });
+
+    editor.focus();
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    editor.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(engine.getSnapshot().pendingCount).toBe(1);
+    expect(engine.getSnapshot().items[0]?.text).toBe('İkinci sorum');
+    expect(adapter.readInputText().trim()).toBe('');
+    expect(onQueued).toHaveBeenCalledWith('İkinci sorum', 'busy', 1);
+
+    interceptor.destroy();
+    engine.destroy();
+  });
+
+  it('auto-queues plain Enter during active cooldown when items are already queued', async () => {
+    const textarea = document.createElement('textarea');
+    const sendBtn = document.createElement('button');
+    document.body.append(textarea, sendBtn);
+
+    const adapter: SiteAdapter = {
+      id: 'mock',
+      name: 'MockLLM',
+      accentColor: '#6366F1',
+      getInput: () => textarea,
+      getSendButton: () => sendBtn,
+      getStopButton: () => null,
+      isBusy: () => false,
+      isReadyToSend: () => true,
+      readInputText: () => textarea.value,
+      clearInput: () => {
+        textarea.value = '';
+      },
+      submitPrompt: async () => ({ ok: true }),
+    };
+
+    const engine = new QueueEngine({
+      adapter,
+      settings: { ...DEFAULT_SETTINGS, cooldownMs: 1500 },
+      conversationKey: 'cooldown-test',
+      onChange: () => {},
+      persistItems: () => {},
+      tickIntervalMs: 100,
+    });
+
+    engine.enqueue('First queued prompt');
+    expect(engine.getSnapshot().status).toBe('cooldown');
+
+    const onQueued = vi.fn();
+    const interceptor = new ComposerInterceptor(adapter, engine, DEFAULT_SETTINGS, {
+      onQueued,
+    });
+
+    textarea.value = 'Second queued prompt';
+    textarea.focus();
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    textarea.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(engine.getSnapshot().pendingCount).toBe(2);
+    expect(engine.getSnapshot().items.map((i) => i.text)).toEqual([
+      'First queued prompt',
+      'Second queued prompt',
+    ]);
 
     interceptor.destroy();
     engine.destroy();

@@ -6,7 +6,7 @@ npm run typecheck
 npm test
 npm run package
 ```
-Upload `release/llm-queue-v1.0.1.zip` in the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
+Upload `release/llm-queue-v1.0.2.zip` in the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 
 ---
 

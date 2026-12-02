@@ -48,6 +48,7 @@ export function isButtonEnabled(el: HTMLElement | null): boolean {
 export function queryFirstVisible(
   selectors: string[],
   root: ParentNode = document,
+  predicate?: (el: HTMLElement) => boolean,
 ): HTMLElement | null {
   for (const selector of selectors) {
     const trimmed = selector.trim();
@@ -55,7 +56,7 @@ export function queryFirstVisible(
     try {
       const matches = root.querySelectorAll(trimmed);
       for (const node of matches) {
-        if (isElementVisible(node)) {
+        if (isElementVisible(node) && (!predicate || predicate(node))) {
           return node;
         }
       }

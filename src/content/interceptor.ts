@@ -30,7 +30,7 @@ export class ComposerInterceptor {
     this.callbacks = callbacks;
 
     this.listener = (event: KeyboardEvent) => this.handleKeyDown(event);
-    document.addEventListener('keydown', this.listener, true);
+    window.addEventListener('keydown', this.listener, true);
   }
 
   public updateSettings(next: ExtensionSettings): void {
@@ -38,10 +38,13 @@ export class ComposerInterceptor {
   }
 
   public destroy(): void {
-    document.removeEventListener('keydown', this.listener, true);
+    window.removeEventListener('keydown', this.listener, true);
   }
 
   private isEventInsideComposer(event: KeyboardEvent, input: HTMLElement): boolean {
+    if (typeof event.composedPath === 'function' && event.composedPath().includes(input)) {
+      return true;
+    }
     const target = event.target;
     if (target instanceof Node && input.contains(target)) {
       return true;
@@ -85,26 +88,28 @@ export class ComposerInterceptor {
       return;
     }
 
-    const shouldAutoQueue =
-      isPlainEnter &&
-      this.settings.autoQueueOnEnterWhileBusy &&
-      (this.adapter.isBusy() ||
+    if (isPlainEnter && this.settings.autoQueueOnEnterWhileBusy) {
+      const currentSnapshot = this.engine.getSnapshot();
+      const shouldAutoQueue =
+        this.adapter.isBusy() ||
         (this.engine.wasRecentlyBusy(600) &&
-          !isButtonEnabled(this.adapter.getSendButton())));
+          !isButtonEnabled(this.adapter.getSendButton())) ||
+        (currentSnapshot.pendingCount > 0 && !currentSnapshot.paused);
 
-    if (shouldAutoQueue) {
-      const text = this.adapter.readInputText().trim();
-      if (!text) return;
+      if (shouldAutoQueue) {
+        const text = this.adapter.readInputText().trim();
+        if (!text) return;
 
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
 
-      const item = this.engine.enqueue(text);
-      if (!item) return;
-      this.adapter.clearInput();
-      const snapshot = this.engine.getSnapshot();
-      this.callbacks.onQueued(text, 'busy', snapshot.pendingCount);
+        const item = this.engine.enqueue(text);
+        if (!item) return;
+        this.adapter.clearInput();
+        const snapshot = this.engine.getSnapshot();
+        this.callbacks.onQueued(text, 'busy', snapshot.pendingCount);
+      }
     }
   }
 }

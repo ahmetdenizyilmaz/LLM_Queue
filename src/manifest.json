@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LLM Queue",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Queue and auto-send follow-up prompts sequentially in web-based AI chat interfaces.",
   "icons": {
     "16": "icons/icon-16.png",
